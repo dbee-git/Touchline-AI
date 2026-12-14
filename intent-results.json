@@ -1,0 +1,257 @@
+{
+  "stats": {
+    "creation": {
+      "precision": 0.6666666666666666,
+      "recall": 1.0,
+      "f1-score": 0.8,
+      "support": 4.0
+    },
+    "finishing": {
+      "precision": 1.0,
+      "recall": 0.75,
+      "f1-score": 0.8571428571428571,
+      "support": 4.0
+    },
+    "open": {
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1-score": 1.0,
+      "support": 4.0
+    },
+    "other": {
+      "precision": 0.6666666666666666,
+      "recall": 0.5,
+      "f1-score": 0.5714285714285714,
+      "support": 4.0
+    },
+    "overall": {
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1-score": 1.0,
+      "support": 4.0
+    },
+    "rating": {
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1-score": 1.0,
+      "support": 4.0
+    },
+    "workload": {
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1-score": 1.0,
+      "support": 4.0
+    },
+    "accuracy": 0.8928571428571429,
+    "macro avg": {
+      "precision": 0.9047619047619048,
+      "recall": 0.8928571428571429,
+      "f1-score": 0.889795918367347,
+      "support": 28.0
+    },
+    "weighted avg": {
+      "precision": 0.9047619047619048,
+      "recall": 0.8928571428571429,
+      "f1-score": 0.889795918367347,
+      "support": 28.0
+    }
+  },
+  "rows": [
+    {
+      "label": "creation",
+      "q": "compare creative influence",
+      "intent": "creation",
+      "margin": 1.5020984188943536,
+      "strength": 0.7101926559320048
+    },
+    {
+      "label": "creation",
+      "q": "who supplied the forwards",
+      "intent": "creation",
+      "margin": 0.5884240083150726,
+      "strength": 0.061339334813947786
+    },
+    {
+      "label": "creation",
+      "q": "best at setting up teammates",
+      "intent": "creation",
+      "margin": 1.2564158242799277,
+      "strength": 0.5305366517349017
+    },
+    {
+      "label": "creation",
+      "q": "whose playmaking stood out",
+      "intent": "creation",
+      "margin": 1.1495390652774198,
+      "strength": 0.37209452723691466
+    },
+    {
+      "label": "finishing",
+      "q": "which one buried chances",
+      "intent": "other",
+      "margin": 0.06224199876460912,
+      "strength": -0.22335413570852736
+    },
+    {
+      "label": "finishing",
+      "q": "more clinical striker",
+      "intent": "finishing",
+      "margin": 1.726928005961759,
+      "strength": 0.9035011397818475
+    },
+    {
+      "label": "finishing",
+      "q": "who converts their shots best",
+      "intent": "finishing",
+      "margin": 1.3905384494965856,
+      "strength": 0.9584120732471605
+    },
+    {
+      "label": "finishing",
+      "q": "how lethal in the box",
+      "intent": "finishing",
+      "margin": 0.8808563147458977,
+      "strength": 0.11846646236428714
+    },
+    {
+      "label": "open",
+      "q": "take away penalties",
+      "intent": "open",
+      "margin": 1.6775759923172617,
+      "strength": 0.7995882521511758
+    },
+    {
+      "label": "open",
+      "q": "exclude all spot kicks",
+      "intent": "open",
+      "margin": 0.9595581303547668,
+      "strength": 0.6192347947229621
+    },
+    {
+      "label": "open",
+      "q": "count goals without pens",
+      "intent": "open",
+      "margin": 1.5334900591438143,
+      "strength": 0.8180273842494503
+    },
+    {
+      "label": "open",
+      "q": "ignore penalty goals please",
+      "intent": "open",
+      "margin": 1.0270790780938224,
+      "strength": 0.3652304619761751
+    },
+    {
+      "label": "workload",
+      "q": "adjust for minutes on pitch",
+      "intent": "workload",
+      "margin": 1.5036742751115528,
+      "strength": 0.7483595216803866
+    },
+    {
+      "label": "workload",
+      "q": "if both played the same time",
+      "intent": "workload",
+      "margin": 1.4520551308813998,
+      "strength": 0.6630460597821336
+    },
+    {
+      "label": "workload",
+      "q": "equalize their minutes",
+      "intent": "workload",
+      "margin": 1.1090237210882778,
+      "strength": 0.5988183740239948
+    },
+    {
+      "label": "workload",
+      "q": "compare output per ninety",
+      "intent": "workload",
+      "margin": 1.3257912096971554,
+      "strength": 0.6712124426596433
+    },
+    {
+      "label": "overall",
+      "q": "combined goal involvement",
+      "intent": "overall",
+      "margin": 1.653275947919324,
+      "strength": 0.7616439643072379
+    },
+    {
+      "label": "overall",
+      "q": "who delivered more end product",
+      "intent": "overall",
+      "margin": 1.2596212296394067,
+      "strength": 0.5464992725063
+    },
+    {
+      "label": "overall",
+      "q": "overall attacking production",
+      "intent": "overall",
+      "margin": 1.606303384805814,
+      "strength": 0.969684964592404
+    },
+    {
+      "label": "overall",
+      "q": "compare contributions in attack",
+      "intent": "overall",
+      "margin": 1.8474982707011884,
+      "strength": 1.023963283827147
+    },
+    {
+      "label": "rating",
+      "q": "show attack rating",
+      "intent": "rating",
+      "margin": 1.3282345700062015,
+      "strength": 0.8003082623579195
+    },
+    {
+      "label": "rating",
+      "q": "which one rates higher",
+      "intent": "rating",
+      "margin": 0.18368774659274778,
+      "strength": -0.16848079118452863
+    },
+    {
+      "label": "rating",
+      "q": "attacking percentile rank",
+      "intent": "rating",
+      "margin": 2.0163307997733515,
+      "strength": 1.0348577221633029
+    },
+    {
+      "label": "rating",
+      "q": "how highly rated is he",
+      "intent": "rating",
+      "margin": 0.7812360133284001,
+      "strength": 0.15021361045295867
+    },
+    {
+      "label": "other",
+      "q": "who made more fouls",
+      "intent": "creation",
+      "margin": 0.5969425298034685,
+      "strength": 0.22109818021345465
+    },
+    {
+      "label": "other",
+      "q": "show tackles won",
+      "intent": "other",
+      "margin": 1.0053783144175426,
+      "strength": 0.5271582815838022
+    },
+    {
+      "label": "other",
+      "q": "which keeper saved more",
+      "intent": "other",
+      "margin": 1.0460684685891812,
+      "strength": 0.39103769030034924
+    },
+    {
+      "label": "other",
+      "q": "who is the club captain",
+      "intent": "creation",
+      "margin": 0.2704728063234075,
+      "strength": -0.21923728058730246
+    }
+  ]
+}

@@ -1,0 +1,424 @@
+{
+  "lexical": {
+    "stats": {
+      "top1": 12,
+      "top3": 12,
+      "mrr3": 0.5
+    },
+    "queries": [
+      {
+        "q": "Which goalie saved penalties?",
+        "expected": 0,
+        "hits": [],
+        "rr": 0
+      },
+      {
+        "q": "How did the team supply width from defence?",
+        "expected": 1,
+        "hits": [],
+        "rr": 0
+      },
+      {
+        "q": "Who competed for headers up front?",
+        "expected": 2,
+        "hits": [],
+        "rr": 0
+      },
+      {
+        "q": "Who created chances through the middle?",
+        "expected": 3,
+        "hits": [],
+        "rr": 0
+      },
+      {
+        "q": "How did they counterpress after turnovers?",
+        "expected": 4,
+        "hits": [],
+        "rr": 0
+      },
+      {
+        "q": "Which player was good at dribbling?",
+        "expected": 5,
+        "hits": [],
+        "rr": 0
+      },
+      {
+        "q": "How effective were set pieces?",
+        "expected": 6,
+        "hits": [],
+        "rr": 0
+      },
+      {
+        "q": "Did the manager make an attacking substitution?",
+        "expected": 7,
+        "hits": [],
+        "rr": 0
+      },
+      {
+        "q": "How did they defend their lead?",
+        "expected": 8,
+        "hits": [],
+        "rr": 0
+      },
+      {
+        "q": "Did the finisher miss easy chances?",
+        "expected": 9,
+        "hits": [],
+        "rr": 0
+      },
+      {
+        "q": "Who was shown a red card?",
+        "expected": 10,
+        "hits": [],
+        "rr": 0
+      },
+      {
+        "q": "How did the away side keep the ball?",
+        "expected": 11,
+        "hits": [],
+        "rr": 0
+      },
+      {
+        "q": "keeper spot kicks",
+        "expected": 0,
+        "hits": [
+          0
+        ],
+        "rr": 1.0
+      },
+      {
+        "q": "fullbacks and crosses",
+        "expected": 1,
+        "hits": [
+          1
+        ],
+        "rr": 1.0
+      },
+      {
+        "q": "aerial duels",
+        "expected": 2,
+        "hits": [
+          2
+        ],
+        "rr": 1.0
+      },
+      {
+        "q": "vertical through balls",
+        "expected": 3,
+        "hits": [
+          3
+        ],
+        "rr": 1.0
+      },
+      {
+        "q": "losing possession",
+        "expected": 4,
+        "hits": [
+          4,
+          2
+        ],
+        "rr": 1.0
+      },
+      {
+        "q": "winger past defenders",
+        "expected": 5,
+        "hits": [
+          5
+        ],
+        "rr": 1.0
+      },
+      {
+        "q": "goals from corners",
+        "expected": 6,
+        "hits": [
+          6
+        ],
+        "rr": 1.0
+      },
+      {
+        "q": "attacker off the bench",
+        "expected": 7,
+        "hits": [
+          7
+        ],
+        "rr": 1.0
+      },
+      {
+        "q": "deep back line",
+        "expected": 8,
+        "hits": [
+          8,
+          0
+        ],
+        "rr": 1.0
+      },
+      {
+        "q": "wasted opportunities",
+        "expected": 9,
+        "hits": [
+          9
+        ],
+        "rr": 1.0
+      },
+      {
+        "q": "captain second booking",
+        "expected": 10,
+        "hits": [
+          10
+        ],
+        "rr": 1.0
+      },
+      {
+        "q": "patient short passes",
+        "expected": 11,
+        "hits": [
+          11
+        ],
+        "rr": 1.0
+      }
+    ]
+  },
+  "hybrid": {
+    "stats": {
+      "top1": 18,
+      "top3": 21,
+      "mrr3": 0.806
+    },
+    "queries": [
+      {
+        "q": "Which goalie saved penalties?",
+        "expected": 0,
+        "hits": [
+          6,
+          9,
+          0
+        ],
+        "rr": 0.3333333333333333
+      },
+      {
+        "q": "How did the team supply width from defence?",
+        "expected": 1,
+        "hits": [
+          1,
+          8,
+          3
+        ],
+        "rr": 1.0
+      },
+      {
+        "q": "Who competed for headers up front?",
+        "expected": 2,
+        "hits": [
+          2,
+          1,
+          8
+        ],
+        "rr": 1.0
+      },
+      {
+        "q": "Who created chances through the middle?",
+        "expected": 3,
+        "hits": [
+          9,
+          0,
+          4
+        ],
+        "rr": 0
+      },
+      {
+        "q": "How did they counterpress after turnovers?",
+        "expected": 4,
+        "hits": [
+          4,
+          1,
+          0
+        ],
+        "rr": 1.0
+      },
+      {
+        "q": "Which player was good at dribbling?",
+        "expected": 5,
+        "hits": [
+          5,
+          3,
+          9
+        ],
+        "rr": 1.0
+      },
+      {
+        "q": "How effective were set pieces?",
+        "expected": 6,
+        "hits": [],
+        "rr": 0
+      },
+      {
+        "q": "Did the manager make an attacking substitution?",
+        "expected": 7,
+        "hits": [
+          7,
+          5,
+          3
+        ],
+        "rr": 1.0
+      },
+      {
+        "q": "How did they defend their lead?",
+        "expected": 8,
+        "hits": [
+          8,
+          4,
+          1
+        ],
+        "rr": 1.0
+      },
+      {
+        "q": "Did the finisher miss easy chances?",
+        "expected": 9,
+        "hits": [
+          0,
+          9,
+          4
+        ],
+        "rr": 0.5
+      },
+      {
+        "q": "Who was shown a red card?",
+        "expected": 10,
+        "hits": [
+          0,
+          10,
+          4
+        ],
+        "rr": 0.5
+      },
+      {
+        "q": "How did the away side keep the ball?",
+        "expected": 11,
+        "hits": [
+          8,
+          4,
+          0
+        ],
+        "rr": 0
+      },
+      {
+        "q": "keeper spot kicks",
+        "expected": 0,
+        "hits": [
+          0,
+          6,
+          9
+        ],
+        "rr": 1.0
+      },
+      {
+        "q": "fullbacks and crosses",
+        "expected": 1,
+        "hits": [
+          1,
+          5,
+          3
+        ],
+        "rr": 1.0
+      },
+      {
+        "q": "aerial duels",
+        "expected": 2,
+        "hits": [
+          2,
+          1,
+          5
+        ],
+        "rr": 1.0
+      },
+      {
+        "q": "vertical through balls",
+        "expected": 3,
+        "hits": [
+          3,
+          1,
+          5
+        ],
+        "rr": 1.0
+      },
+      {
+        "q": "losing possession",
+        "expected": 4,
+        "hits": [
+          4,
+          2,
+          9
+        ],
+        "rr": 1.0
+      },
+      {
+        "q": "winger past defenders",
+        "expected": 5,
+        "hits": [
+          5,
+          3,
+          9
+        ],
+        "rr": 1.0
+      },
+      {
+        "q": "goals from corners",
+        "expected": 6,
+        "hits": [
+          6,
+          0,
+          9
+        ],
+        "rr": 1.0
+      },
+      {
+        "q": "attacker off the bench",
+        "expected": 7,
+        "hits": [
+          7,
+          3,
+          5
+        ],
+        "rr": 1.0
+      },
+      {
+        "q": "deep back line",
+        "expected": 8,
+        "hits": [
+          8,
+          3,
+          1
+        ],
+        "rr": 1.0
+      },
+      {
+        "q": "wasted opportunities",
+        "expected": 9,
+        "hits": [
+          9
+        ],
+        "rr": 1.0
+      },
+      {
+        "q": "captain second booking",
+        "expected": 10,
+        "hits": [
+          10,
+          0,
+          9
+        ],
+        "rr": 1.0
+      },
+      {
+        "q": "patient short passes",
+        "expected": 11,
+        "hits": [
+          11,
+          8,
+          1
+        ],
+        "rr": 1.0
+      }
+    ]
+  }
+}
