@@ -1,6 +1,6 @@
 """Live UEFA report retrieval audit. No articles are redistributed."""
 from html.parser import HTMLParser
-from urllib.request import urlopen
+from urllib.request import Request, urlopen
 import re
 import retrieval
 
@@ -43,16 +43,26 @@ class Paragraphs(HTMLParser):
 def run():
     docs, ids, available = [], [], set()
     for i, (path, label, anchor) in enumerate(REPORTS):
-        parser = Paragraphs()
-        try:
-            with urlopen("https://www.uefa.com/" + path, timeout=10) as response:
-                parser.feed(response.read().decode("utf8"))
-        except (OSError, UnicodeError) as error:
-            print(label, type(error).__name__)
-            continue
-        body = " ".join(dict.fromkeys(parser.parts))
-        words = body.split()
-        if len(words) < 200 or anchor not in body:
+        year = label[:4]
+        article = ("UEFA_Euro_2024_final" if "Euro" in label else
+                   year + "_UEFA_Champions_League_final")
+        for url in ["https://www.uefa.com/" + path,
+                    "https://en.wikipedia.org/wiki/" + article]:
+            parser = Paragraphs()
+            try:
+                req = Request(url, headers={"User-Agent":
+                    "TouchlineResearch/1.0 (https://github.com/dbee-git/Touchline-AI)"})
+                with urlopen(req, timeout=10) as response:
+                    parser.feed(response.read().decode("utf8"))
+            except (OSError, UnicodeError) as error:
+                print(label, type(error).__name__, getattr(error, "code", ""))
+                continue
+            body = " ".join(dict.fromkeys(parser.parts))
+            words = body.split()
+            if len(words) >= 200 and anchor in body:
+                print("Loaded", url, len(words), "words")
+                break
+        else:
             print(label, "insufficient article text")
             continue
         available.add(i)

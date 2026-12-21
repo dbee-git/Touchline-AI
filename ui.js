@@ -1079,7 +1079,8 @@ async function neuralReport(query, pages, mode, status) {
     const batch=await encode(inputs.slice(i,i+8),{pooling:"mean",normalize:true});
     vectors.push(...batch.tolist());
   }
-  const hits=pool.map((s,i)=>({...s,score:vectors[0].reduce((a,v,j)=>a+v*vectors[i+1][j],0)}))
+  const quick = new Set(reportSearch(query,pages).filter(h=>!h.near).map(h=>h.text));
+  const hits=pool.map((s,i)=>({...s,score:(quick.has(s.text) ? .45 : 0)+vectors[0].reduce((a,v,j)=>a+v*vectors[i+1][j],0)}))
     .filter(s=>s.score>=.32).sort((a,b)=>b.score-a.score).slice(0,3)
     .map((s,i)=>({...s,ref:"S"+(i+1),near:true}));
   let answer="MiniLM · Related passages only. Check the source.";
