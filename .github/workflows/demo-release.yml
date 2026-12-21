@@ -10,11 +10,11 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
       - run: |
           docker build -t touchline .
           docker run -d --name demo -p 127.0.0.1:8765:8765 touchline
-          curl -fsS --retry 15 --retry-connrefused --retry-delay 2 http://127.0.0.1:8765/api/status
+          curl -fsS --retry 15 --retry-all-errors --max-time 5 --retry-delay 2 http://127.0.0.1:8765/api/status
           mkdir site
           curl -fsS http://127.0.0.1:8765/ -o site/index.html
           grep -q 'Leo Vale' site/index.html
@@ -25,8 +25,8 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 12
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
         with:
           python-version: '3.11'
       - run: python -m pip install -r requirements.txt -r semantic-requirements.txt
