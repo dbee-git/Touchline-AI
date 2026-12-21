@@ -1,5 +1,9 @@
 # Touchline AI
 
+[Open the interactive demo](https://dbee-git.github.io/Touchline-AI/) · [Validation runs](https://github.com/dbee-git/Touchline-AI/actions/workflows/demo-release.yml)
+
+Explore a fictional league of 16 players in your browser. Start with Leo Vale and choose **Compare attacking output**. MiniLM retrieval, PDF processing and Qwen generation require the local setup.
+
 **Who contributes more when two players get equal minutes?** Touchline lets you compare football statistics, challenge claims and search scouting reports. Each comparison shows the numbers behind it. The optional local language model can request a supporting statistic and draft an answer from retrieved passages.
 
 ![Comparing two players with their underlying rates](ask.png)
@@ -137,5 +141,9 @@ Open http://127.0.0.1:8765. The image excludes downloaded models and historical 
 ## Held-out retrieval check
 
 On 60 synthetic questions for ten reserved topics, lexical Hit@3 fell from 24/60 to 22/60. Unsupported questions returning passages fell from 4/4 to 2/4. The football vocabulary helped on development questions but did not transfer consistently. These questions share the same document collection and templates with development.
+
+On those same questions, hybrid Hit@3 improved by one passage, from 32/60 to 33/60. Hit@1 rose from 22/60 to 24/60. Time-specific Hit@3 rose from 4/20 to 7/20, while paraphrase Hit@3 fell from 8/20 to 6/20. Three of four unsupported questions still returned passages. Check the source before relying on an answer.
+
+In a [GitHub Actions run](https://github.com/dbee-git/Touchline-AI/actions/runs/50773490921), caching reduced mean retrieval time from 56.33 ms to 6.61 ms over 90 sequential questions on the same 50 reports. The cache recorded 86 hits and four misses. All passage IDs and scores matched. These timings exclude language generation and depend on repeated content.
 
 With the semantic dependencies and verified encoder installed, run `python validate_retrieval.py` to compare baseline and fusion on the reserved questions. The script also times 90 sequential development queries with a loaded model and an initially empty cache, then checks that caching preserves every returned score and passage ID.
