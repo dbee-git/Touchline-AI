@@ -1,0 +1,160 @@
+"""Context-aware football retrieval with optional MiniLM and FAISS."""
+
+import re
+from sklearn.feature_extraction.text import ENGLISH_STOP_WORDS
+
+from pathlib import Path
+from functools import lru_cache
+import os
+import numpy as np
+from sklearn.feature_extraction.text import TfidfVectorizer
+from sklearn.metrics.pairwise import cosine_similarity
+
+HOME = Path(os.getenv("TOUCHLINE_ENCODER", Path(__file__).with_name("encoder")))
+enabled = all(
+    (HOME / n).is_file() for n in ["tokenizer.json", "model_quint8_avx2.onnx"]
+)
+
+
+@lru_cache(maxsize=1)
+def load():
+    from tokenizers import Tokenizer
+    import onnxruntime as ort
+
+    tok = Tokenizer.from_file(str(HOME / "tokenizer.json"))
+    tok.enable_truncation(max_length=256)
+    tok.enable_padding()
+    opts = ort.SessionOptions()
+    opts.intra_op_num_threads = 2
+    return tok, ort.InferenceSession(
+        str(HOME / "model_quint8_avx2.onnx"),
+        sess_options=opts,
+        providers=["CPUExecutionProvider"],
+    )
+
+
+def embed(texts):
+    tok, session = load()
+    vectors = []
+    for start in range(0, len(texts), 32):
+        enc = tok.encode_batch(texts[start : start + 32])
+        feed = {
+            k: np.array([getattr(t, v) for t in enc], dtype=np.int64)
+            for k, v in zip(
+                ("input_ids", "token_type_ids", "attention_mask"),
+                ("ids", "type_ids", "attention_mask"),
+            )
+        }
+        h = session.run(None, {i.name: feed[i.name] for i in session.get_inputs()})[0]
+        mask = feed["attention_mask"][..., None].astype("float32")
+        v = (h * mask).sum(1) / mask.sum(1).clip(1)
+        vectors.append(v / np.linalg.norm(v, axis=1, keepdims=True).clip(1e-9))
+    return np.ascontiguousarray(np.vstack(vectors), dtype="float32")
+
+
+patterns = r"""penalt(?:y|ies)|spot[ -]kicks?
+goalkeepers?|keepers?|goalies?
+set[ -]pieces?|dead[ -]ball|corners?|free[ -]kicks?
+middle|centr(?:al|e)|center
+aerial|headers?|in the air
+red card|saw red|sent off|dismissed|second booking|two cautions
+substitut(?:e|ion)s?|off the bench
+dribbl(?:e|es|ing)|take[ -]ons?|went past
+counter[ -]?press(?:ing)?|pressed immediately|gegenpressing
+possession|keep the ball|kept the ball|ball retention
+miss(?:ed|es)?|wasted|squandered
+offside|beyond the defence
+switch(?:ed)? play|point of attack|diagonal balls?
+overlap(?:ping)?|outside the winger""".splitlines()
+
+CONCEPTS = tuple(re.compile(r"\b(?:" + p + r")\b", re.I) for p in patterns)
+DAYS = set("monday tuesday wednesday thursday friday saturday sunday".split())
+
+
+def terms(text):
+    return set(re.findall(r"\b\w{2,}\b", text.lower())) - ENGLISH_STOP_WORDS
+
+
+def build_document_index(documents):
+    import faiss
+
+    vectors = embed(list(documents))
+    index = faiss.IndexFlatIP(vectors.shape[1])
+    index.add(vectors)
+    return index
+
+
+@lru_cache(maxsize=8)
+def cached_document_index(documents):
+    return build_document_index(documents)
+
+
+def document_index(documents):
+    # Keys include every normalized passage in order. Only opt in on trusted data.
+    if (os.getenv("TOUCHLINE_CACHE_DOCUMENTS") == "1"
+            and len(documents) <= 256 and sum(map(len, documents)) <= 200000):
+        return cached_document_index(tuple(documents))
+    return build_document_index(documents)
+
+
+clear_document_cache = cached_document_index.cache_clear
+document_cache_info = cached_document_index.cache_info
+
+
+def retrieve(query, docs, k=3, dense=True):
+    """Return (passage index, lexical similarity, semantic similarity) tuples."""
+    query_terms = terms(query)
+    if not docs or not query_terms or k <= 0:
+        return []
+    rows = list(map(terms, docs))
+    names = {w.lower() for d in docs for w in re.findall(r"\b[A-Z][\w-]+\b", d)}
+    context = {w for w in query_terms & names
+               if 2 <= sum(w in row for row in rows) < len(rows)}
+    context.update(query_terms & DAYS)
+    if not query_terms - context:
+        context.clear()
+
+    def strip_context(text):
+        return re.sub(r"\b\w+\b", lambda m: "" if m[0].lower() in context else m[0], text)
+
+    texts = [strip_context(t) for t in [query, *docs]]
+    augmented = [
+        t + " " + " ".join(f"concept{i}" for i, p in enumerate(CONCEPTS) if p.search(t))
+        for t in texts
+    ]
+    try:
+        matrix = TfidfVectorizer(
+            ngram_range=(1, 2), stop_words="english",
+            strip_accents="unicode", max_features=60000,
+        ).fit_transform(augmented)
+        lexical = cosine_similarity(matrix[:1], matrix[1:])[0]
+    except ValueError as error:
+        if "empty vocabulary" not in str(error):
+            raise
+        lexical = np.zeros(len(docs))
+
+    boost = np.ones(len(docs))
+    if context:
+        boost += [len(context & row) / len(context) for row in rows]
+
+    semantic = np.zeros(len(docs))
+    rankings = [(lexical * boost, 1.0)]
+    if enabled and dense:
+        index = document_index(tuple(texts[1:]))
+        similarities, ids = index.search(embed([texts[0]]), len(docs))
+        semantic[ids[0]] = similarities[0]
+        hybrid = lexical + 1.25 * np.maximum(semantic - 0.27, 0)
+        rankings = [(lexical * boost, 0.6), (hybrid * boost, 0.4)]
+
+    fused = np.zeros(len(docs))
+    for values, weight in rankings:
+        for rank, idx in enumerate(np.argsort(-values, kind="stable")[:max(3, k)], 1):
+            if values[idx] <= 0:
+                break
+            fused[idx] += weight / (1 + rank)
+
+    return [
+        (int(i), round(float(lexical[i]), 3), round(float(semantic[i]), 3))
+        for i in np.argsort(-fused, kind="stable")[:k] if fused[i] > 0
+    ]
+

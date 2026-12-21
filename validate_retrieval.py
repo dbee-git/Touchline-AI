@@ -48,8 +48,36 @@ def main():
                 print(variant, mode, json.dumps(report[mode]["summary"]))
 
 
+
+def compare():
+    import trial, previous_fusion
+    docs, cases = fixture()
+    for label, search in [("previous", previous_fusion.retrieve), ("deployed", retrieval.retrieve), ('challenger', trial.retrieve)]:
+        for split in ['dev','holdout']:
+            for dense in ([False,True] if retrieval.enabled else [False]):
+                result = []
+                for style in ('keyword','paraphrase','time','missing'):
+                    ranks = []
+                    for group, kind, query, target in cases:
+                        if group != split or kind != style:
+                            continue
+                        hits = [i for i, _, _ in search(query,docs,3,dense)]
+                        ranks.append(int(bool(hits)) if target is None else
+                                     hits.index(target)+1 if target in hits else 0)
+                    result.append((sum(r==1 for r in ranks), sum(bool(r) for r in ranks),
+                                   sum(1/r for r in ranks if r)))
+                print('Ranking', label, split, 'hybrid' if dense else 'lexical',
+                      'top1/top3/rr sum', np.sum(result[:3],axis=0).round(3).tolist(),
+                      'time', result[2][:2], 'false hits', result[3][0])
+
+
 if __name__ == "__main__":
     main()
+    compare()
     import full_reports
+    full_reports.run()
+    import trial
+    print("Challenger report check")
+    full_reports.retrieval = trial
     full_reports.run()
 
