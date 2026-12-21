@@ -53,7 +53,9 @@ flowchart LR
   P --> T[TF-IDF]
   P --> M[MiniLM embeddings]
   M --> F[FAISS cosine search]
-  F --> R[Reciprocal rank fusion]
+  F --> H[Hybrid ranking]
+  T --> H
+  H --> R[Weighted rank fusion]
   T --> R
   R --> G[Qwen 2.5 draft]
   G --> C[Citation and number checks]
@@ -62,7 +64,33 @@ flowchart LR
 
 The local backend supports text PDFs. Use trusted reports. The citation check can miss misattribution and incorrect reasoning. Review the source before using a generated claim. Basic mode uses lexical retrieval.
 
-## Evaluation
+## Scouting report retrieval
+
+A query about a keeper stopping a spot kick can now match a passage about a goalkeeper saving a penalty. The retriever adds shared football concepts to TF-IDF, boosts matches for names and weekdays, then combines the lexical and hybrid rankings with weighted reciprocal rank fusion (60% and 40%). The API returns the underlying similarities for inspection.
+
+### Development benchmark
+
+Each of 25 events has two competing reports. The development split contains 90 questions across 15 events, plus six questions without supporting evidence. All 50 passages are searchable. The remaining ten topics are reserved for evaluation.
+
+| Method | Hit@1 | Hit@3 | MRR@3 | Unsupported queries with hits |
+|---|---:|---:|---:|---:|
+| Original hybrid | 35.56% | 53.33% | 0.4296 | 6/6 |
+| Context-aware lexical | 60.00% | 75.56% | 0.6704 | 1/6 |
+| Weighted fusion | 62.22% | 81.11% | 0.7056 | 3/6 |
+
+These local Apple Silicon measurements cover synthetic development questions. The weights were selected on this split. Fusion retrieved the target among the first three passages for 73 of 90 questions. Time-specific queries remain challenging (19/30 at rank three or better). Returning a passage does not establish that it answers the question.
+
+Run from the repository root with the encoder installed. Choose fresh output filenames on each run.
+
+```bash
+python -m unittest test_retrieval
+python touchline_benchmark.py --baseline --split dev --out original-dev.json
+python touchline_benchmark.py --split dev --out fusion-dev.json
+```
+
+Use `--lexical-only` without encoder assets. Set `TOUCHLINE_CACHE_DOCUMENTS=1` only for trusted local workloads. The optional cache retains up to eight ordered passage collections and FAISS indexes in memory. Changed text, order or query-dependent normalization can cause a miss. Leave caching off for sensitive uploads. Restart the process or call `retrieval.clear_document_cache()` to clear entries.
+
+## Original component diagnostics
 
 | Diagnostic | Result | Scope |
 |---|---:|---|
