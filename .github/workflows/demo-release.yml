@@ -1,0 +1,45 @@
+name: Validate and publish demo
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  docker:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          docker build -t touchline .
+          docker run -d --name demo -p 127.0.0.1:8765:8765 touchline
+          curl -fsS --retry 15 --retry-connrefused --retry-delay 2 http://127.0.0.1:8765/api/status
+          mkdir site
+          curl -fsS http://127.0.0.1:8765/ -o site/index.html
+          grep -q 'Leo Vale' site/index.html
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+  retrieval:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: python -m pip install -r requirements.txt -r semantic-requirements.txt
+      - run: python -m unittest test_retrieval
+      - run: python setup_encoder.py
+      - run: python validate_retrieval.py | tee -a "$GITHUB_STEP_SUMMARY"
+        shell: bash
+  pages:
+    needs: docker
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment: github-pages
+    steps:
+      - uses: actions/deploy-pages@v4
