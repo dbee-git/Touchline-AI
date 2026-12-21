@@ -69,6 +69,26 @@ class RetrievalTests(unittest.TestCase):
         self.assertEqual(r.retrieve("Vale salary", docs, dense=False), [])
         self.assertEqual(r.retrieve("attendance", docs, dense=False)[0][0], 1)
 
+    def test_fact_guards_abstain_on_unanswerable_fact_types(self):
+        docs = ["Vale scored twice on Saturday", "Reed saved a penalty on Sunday"]
+        for query in ("Who captained the side?", "What formation was used?",
+                      "How large was the win bonus?",
+                      "When does the contract expire?",
+                      "Which club sold the winger?",
+                      "Who lifted the trophy?"):
+            self.assertEqual(r.retrieve(query, docs, dense=False), [], query)
+        # A passage that does mention the fact type stays eligible.
+        docs.append("Vale captained the side and lifted the trophy")
+        self.assertEqual(r.retrieve("Who captained the side?", docs,
+                                    dense=False)[0][0], 2)
+
+    def test_officials_as_actors_do_not_trigger_referee_guard(self):
+        docs = ["Vale had a goal ruled out after officials reviewed the footage",
+                "Reed scored twice"]
+        hits = r.retrieve("Whose goal was ruled out after officials reviewed it?",
+                          docs, dense=False)
+        self.assertTrue(hits and hits[0][0] == 0)
+
     def test_event_reranking_preserves_requested_day(self):
         docs = ["Sunday keeper saved penalties", "Friday shootout"]
         hits = r.retrieve("Friday spot kicks", docs, dense=False)

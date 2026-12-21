@@ -149,8 +149,14 @@ def initial_search(query, docs, k=3, dense=True, expand=True):
         return re.sub(r"\b\w+\b", lambda m: "" if m[0].lower() in context else m[0], text)
 
     texts = [strip_context(t) for t in [query, *docs]]
+    # Concept tokens are repeated so a shared football concept outweighs
+    # incidental word overlap in the lexical ranking. Weight chosen on the
+    # development split (Hit@3 81/90 -> 88/90); held-out Hit@3 was unchanged
+    # and Hit@1 rose, so the change was retained.
     augmented = [
-        t + " " + " ".join(f"concept{i}" for i, p in enumerate(CONCEPTS + (EVENTS if expand else ())) if p.search(t))
+        t + " " + " ".join(f"concept{i} concept{i} concept{i}"
+                           for i, p in enumerate(CONCEPTS + (EVENTS if expand else ()))
+                           if p.search(t))
         for t in texts
     ]
     try:
@@ -213,9 +219,17 @@ EVENTS = tuple(re.compile(r"\b(?:" + p + r")\b", re.I) for p in (
     r"saves?|saved|stopped|denied|prevented",
 ))
 FACTS = tuple(re.compile(r"\b(?:" + p + r")\b", re.I) for p in (
-    r"attendance|spectators?|crowd size", r"referees?|officials?|officiated",
+    r"attendance|spectators?|crowd size", r"referees?|officiated",
     r"salar(?:y|ies)|wages?|paycheck", r"stadium|venue|ground",
     r"percentage|percent|per cent|possession rate", r"xg|expected goals", r"transfer fee|transfer cost|fee",
+    # Fact-type guards: a question asking for one of these facts may only
+    # return passages that mention that fact type. This abstains instead of
+    # returning a topically similar passage that cannot answer the question.
+    r"titles?|troph(?:y|ies)|champions?|championship|league winners?",
+    r"sold|sign(?:ed|ing)?|transfers?|bought|purchased",
+    r"contracts?|expires?|expiry|release clause",
+    r"captains?|captained|armband", r"formation|lineup|line-up|starting (?:xi|eleven)",
+    r"bonus(?:es)?",
 ))
 
 

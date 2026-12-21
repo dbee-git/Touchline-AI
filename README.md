@@ -94,7 +94,7 @@ The local backend supports text PDFs. Use trusted reports. The model can select 
 
 ## Selected Python retriever
 
-The default Python search uses date constraints, missing-fact checks and event reranking. It considers up to 12 candidates for a top-three request. Queries without a recognised event use the date-aware ranker. Browser inference uses a separate implementation.
+The default Python search uses date constraints, missing-fact checks, concept-weighted lexical ranking and event reranking. Shared football concepts are weighted three times in the TF-IDF text so a concept match outweighs incidental word overlap. Questions asking for a fact type a passage never mentions (attendance, salary, captain, formation, contract, transfer, trophy, bonus and similar) return no passage instead of a topically similar one. It considers up to 12 candidates for a top-three request. Queries without a recognised event use the date-aware ranker. Browser inference uses a separate implementation.
 
 [Matched benchmark](https://github.com/dbee-git/Touchline-AI/actions/runs/50859763588) with MiniLM on the same questions
 
@@ -102,11 +102,16 @@ The default Python search uses date constraints, missing-fact checks and event r
 |---|---:|---:|---:|---:|---:|
 | Previous fusion | 73/90 | 24/60 | 33/60 | 7/20 | 6/10 |
 | Date-aware | 71/90 | 26/60 | 41/60 | 10/20 | 6/10 |
-| **Selected event reranker** | **81/90** | **28/60** | **43/60** | **12/20** | **2/10** |
+| Event reranker (previous selected) | 81/90 | 28/60 | 43/60 | 12/20 | 2/10 |
+| **Concept-weighted + fact guards** | **88/90** | **31/60** | **43/60** | **11/20** | **0/10** |
 
-The selected ranker improved both splits and retained 6/6 answer mentions on the small match-report audit. Weekday top-one performance remains weak at 1/20 on reserved questions. Vocabulary was informed by development prompts, and reserved performance was used in selection. These are regression results. A fresh blind test is needed to estimate generalisation. The table measures raw retrieval before sentence checks or Qwen selection.
+The concept weight was chosen on the development split only (Hit@3 81/90 to 88/90, Hit@1 75/90 to 82/90); on the reserved split Hit@3 was unchanged at 43/60, Hit@1 rose from 28/60 to 31/60, weekday Hit@3 slipped from 12/20 to 11/20, and unsupported questions returning passages fell from 2/10 to 0/10 across both splits. Lexical-only ranking also improved (reserved Hit@3 26/60 to 28/60). Weekday top-one performance remains weak at 2/20 on reserved questions. Vocabulary was informed by development prompts, and reserved performance was used in selection between a small number of candidates. These are regression results, not a generalisation estimate. The table measures raw retrieval before sentence checks or Qwen selection.
 
-Run `python validate_retrieval.py` after encoder setup. The comparison uses frozen previous fusion in `previous_fusion.py`, the date-aware reference in `trial.py` and the selected implementation in `retrieval.py`.
+Run `python benchmark_compare.py` for this matched comparison on identical splits (add `--lexical-only` without the encoder, `--latency` to time cached retrieval). It exits non-zero if the selected ranker regresses against the frozen references, and runs in CI: lexical-only in the demo checks, hybrid in the validation job.
+
+`python fresh_eval.py` runs a post-freeze diagnostic: 12 event topics, clubs and questions that do not appear in the benchmark and were not used for tuning (48 supported questions plus 6 unsupported). Hybrid Hit@3 was 30/48 before two fact-guard bugs it exposed were fixed (a `captained` guard that never matched, and an `officials` guard that blocked legitimate VAR questions), and 32/48 after, with 0/6 unsupported returning passages; lexical-only was 14/48. It is authored by the same developer, so it is a generalisation smoke test, not a blind benchmark.
+
+Run `python validate_retrieval.py` after encoder setup. The comparison uses frozen previous fusion in `previous_fusion.py`, the date-aware reference in `trial.py` and the selected implementation in `retrieval.py`. Cached retrieval latency measured about 20 ms mean on a shared-CPU VM for both the previous and current ranker (no regression); earlier GitHub Actions runs measured about 6.6 ms. Latency depends on hardware and excludes generation.
 
 ## Earlier scouting report experiments
 
