@@ -122,3 +122,20 @@ After full AI setup, run `python test_search.py` and `TOUCHLINE_GGUF="$PWD/touch
 | Data and scoring | intelligence.py, analytics.sql, train.py |
 | API and model tools | server.py, assistant.py, retrieval.py |
 | Demo and packaging | demo.py, pack.py, downloads.py |
+
+## Local Docker demo
+
+Build the fictional league and run the basic FastAPI service on loopback.
+
+```bash
+docker build -t touchline-demo .
+docker run --rm -p 127.0.0.1:8765:8765 touchline-demo
+```
+
+Open http://127.0.0.1:8765. The image excludes downloaded models and historical data. Keep the API local because it accepts user reports.
+
+## Held-out retrieval check
+
+On 60 synthetic questions for ten reserved topics, lexical Hit@3 fell from 24/60 to 22/60. Unsupported questions returning passages fell from 4/4 to 2/4. The football vocabulary helped on development questions but did not transfer consistently. These questions share the same document collection and templates with development.
+
+With the semantic dependencies and verified encoder installed, run `python validate_retrieval.py` to compare baseline and fusion on the reserved questions. The script also times 90 sequential development queries with a loaded model and an initially empty cache, then checks that caching preserves every returned score and passage ID.
