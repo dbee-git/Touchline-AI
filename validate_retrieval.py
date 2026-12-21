@@ -50,3 +50,6 @@ def main():
 
 if __name__ == "__main__":
     main()
+    import full_reports
+    full_reports.run()
+

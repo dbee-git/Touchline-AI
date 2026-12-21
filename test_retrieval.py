@@ -57,3 +57,9 @@ class RetrievalTests(unittest.TestCase):
         )
         hits = r.retrieve("strike", ["keeper", "goal"])
         self.assertEqual(hits, [(1, 0.0, .91)])
+
+    def test_wrong_day_never_fills_spare_slots(self):
+        docs = ["Friday goal", "Saturday goal", "Sunday goal"]
+        self.assertEqual([i for i,*_ in r.retrieve("Sat goal", docs, dense=False)], [1])
+        self.assertFalse(r.retrieve("Monday goal", docs, dense=False))
+        self.assertFalse(r.retrieve("2024 goal", ["2023 goal"], dense=False))

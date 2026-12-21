@@ -2,7 +2,7 @@
 
 [Open the interactive demo](https://dbee-git.github.io/Touchline-AI/) · [Validation runs](https://github.com/dbee-git/Touchline-AI/actions/workflows/demo-release.yml)
 
-Explore a fictional league of 16 players in your browser. Start with Leo Vale and choose **Compare attacking output**. MiniLM retrieval, PDF processing and Qwen generation require the local setup.
+Explore a fictional league of 16 players in your browser. Start with Leo Vale and choose **Compare attacking output**. Open **Reports → Load example**, select **MiniLM** or **MiniLM + Qwen**, then search. PDF processing requires the local setup.
 
 **Who contributes more when two players get equal minutes?** Touchline lets you compare football statistics, challenge claims and search scouting reports. Each comparison shows the numbers behind it. The optional local language model can request a supporting statistic and select a source sentence for review.
 
@@ -13,6 +13,10 @@ Explore a fictional league of 16 players in your browser. Start with Leo Vale an
 Click **Try AI report search → Load example → Search**. “Who netted?” finds the sentence containing “scored”. Change the question to “What was the attendance?” to see an unsupported query. Pasted reports stay in the browser on GitHub Pages.
 
 The build trains logistic regression on 36 hand-written phrases across nine football topics. The browser combines the exported weights with word overlap. Partial matches are labelled and should be treated as leads. The local API uses its own retrieval pipeline and excludes partial matches from model selection.
+
+### Optional browser inference
+
+Quick search works offline once the page loads. Enhanced modes fetch Transformers.js 3.7.2, MiniLM q8 and optionally Qwen2.5 0.5B q4 on demand. Qwen generates a source ID, and the app displays the original sentence. Partial matches can be irrelevant. Large downloads, browser memory limits or network restrictions can trigger a labelled fallback. Use only non-sensitive notes with this public demo.
 
 ### Match report checks
 
@@ -160,10 +164,18 @@ Open http://127.0.0.1:8765. The image excludes downloaded models and historical 
 
 ## Held-out retrieval check
 
-On 60 synthetic questions for ten reserved topics, lexical Hit@3 fell from 24/60 to 22/60. Unsupported questions returning passages fell from 4/4 to 2/4. The football vocabulary helped on development questions but did not transfer consistently. These questions share the same document collection and templates with development.
+In the earlier two-ranking version, on 60 synthetic questions for ten reserved topics, lexical Hit@3 fell from 24/60 to 22/60. Unsupported questions returning passages fell from 4/4 to 2/4. The football vocabulary helped on development questions but did not transfer consistently. These questions share the same document collection and templates with development.
 
 On those same questions, hybrid Hit@3 improved by one passage, from 32/60 to 33/60. Hit@1 rose from 22/60 to 24/60. Time-specific Hit@3 rose from 4/20 to 7/20, while paraphrase Hit@3 fell from 8/20 to 6/20. Three of four unsupported questions still returned passages. Check the source before relying on an answer.
 
 In a [GitHub Actions run](https://github.com/dbee-git/Touchline-AI/actions/runs/50773490921), caching reduced mean retrieval time from 56.33 ms to 6.61 ms over 90 sequential questions on the same 50 reports. The cache recorded 86 hits and four misses. All passage IDs and scores matched. These timings exclude language generation and depend on repeated content.
 
 With the semantic dependencies and verified encoder installed, run `python validate_retrieval.py` to compare baseline and fusion on the reserved questions. The script also times 90 sequential development queries with a loaded model and an initially empty cache, then checks that caching preserves every returned score and passage ID.
+
+
+
+### Date-aware retrieval and live evaluation
+
+The Python retriever now filters explicit weekdays and years before merging lexical, hybrid and semantic rankings. It treats the dates as passage-level constraints. It cannot resolve relative dates or reliably separate events within a multi-day passage. The previous scores above remain historical. See the latest [validation job](https://github.com/dbee-git/Touchline-AI/actions/workflows/demo-release.yml) for the revised results.
+
+Run `python full_reports.py` to download five UEFA match pages and rank overlapping windows from their paragraphs. The audit uses three winner questions adapted from [Football365](https://www.football365.com/news/football-quiz-champions-league-final-winning-scorer) and the three published prompts above. Competition labels are provided. Coverage varies with source availability. An answer mention in the correct report can still describe the wrong event. Treat this as a small retrieval diagnostic. No articles are saved.

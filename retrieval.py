@@ -65,7 +65,21 @@ possession|keep the ball|kept the ball|ball retention
 miss(?:ed|es)?|wasted|squandered
 offside|beyond the defence
 switch(?:ed)? play|point of attack|diagonal balls?
-overlap(?:ping)?|outside the winger""".splitlines()
+overlap(?:ping)?|outside the winger
+clean sheets?|shutouts?|kept [a-z ]{0,35} scoreless|without conceding
+blocked|blocks?|charged down|closed down
+intercept(?:ed|ions?)?|cut out|read the pass
+clear(?:ed|ances?)?|hooked away|removed the danger
+through balls?|defence[ -]splitting|slipped [a-z ]{0,35} through
+assist(?:s|ed)?|set up|provided the final pass
+equalis(?:ed|er)|equaliz(?:ed|er)|drew level|levelled
+comeback|came from behind|overturned [a-z ]{0,35} deficit
+low block|sat deep|dropped back|defend(?:ed)? the lead
+woodwork|crossbar|upright|hit the post
+cut[ -]?back|pulled [a-z ]{0,35} back|squared [a-z ]{0,35} back
+booking|booked|yellow card|cautioned
+press(?:ing|ed)?|closed down|applied pressure
+counter[ -]?attack|fast break|on the break""".splitlines()
 
 CONCEPTS = tuple(re.compile(r"\b(?:" + p + r")\b", re.I) for p in patterns)
 DAYS = set("monday tuesday wednesday thursday friday saturday sunday".split())
@@ -101,16 +115,33 @@ clear_document_cache = cached_document_index.cache_clear
 document_cache_info = cached_document_index.cache_info
 
 
+DAY_ALIASES = {d[:3]: d for d in DAYS}
+
+
+def normalize_time(text):
+    return re.sub(r"\b(?:mon|tue|wed|thu|fri|sat|sun)\b", lambda m:
+                  DAY_ALIASES[m[0].lower()], text, flags=re.I)
+
+
 def retrieve(query, docs, k=3, dense=True):
     """Return (passage index, lexical similarity, semantic similarity) tuples."""
+    query = normalize_time(query)
+    docs = [normalize_time(d) for d in docs]
     query_terms = terms(query)
     if not docs or not query_terms or k <= 0:
         return []
     rows = list(map(terms, docs))
+    # Explicit dates constrain the candidate set before rank fusion.
+    dates = (query_terms & DAYS) | {t for t in query_terms if re.fullmatch(r"(19|20)\d{2}", t)}
+    allowed = np.array([dates <= row for row in rows])
+    if len(query_terms & DAYS) > 1:
+        allowed = np.array([bool(row & dates & DAYS) and dates - DAYS <= row for row in rows])
+    if not allowed.any():
+        return []
     names = {w.lower() for d in docs for w in re.findall(r"\b[A-Z][\w-]+\b", d)}
     context = {w for w in query_terms & names
                if 2 <= sum(w in row for row in rows) < len(rows)}
-    context.update(query_terms & DAYS)
+    context.update(dates)
     if not query_terms - context:
         context.clear()
 
@@ -144,10 +175,16 @@ def retrieve(query, docs, k=3, dense=True):
         similarities, ids = index.search(embed([texts[0]]), len(docs))
         semantic[ids[0]] = similarities[0]
         hybrid = lexical + 1.25 * np.maximum(semantic - 0.27, 0)
-        rankings = [(lexical * boost, 0.6), (hybrid * boost, 0.4)]
 
+
+    # Keep the semantic ranking independent so lexical overlap cannot
+    # crowd all paraphrases out of the shortlist.
+    if enabled and dense:
+        rankings = [(lexical * boost, .4), (hybrid * boost, .35),
+                    (np.maximum(semantic - .27, 0) * boost, .25)]
     fused = np.zeros(len(docs))
     for values, weight in rankings:
+        values = np.where(allowed, values, 0)
         for rank, idx in enumerate(np.argsort(-values, kind="stable")[:max(3, k)], 1):
             if values[idx] <= 0:
                 break
@@ -157,3 +194,4 @@ def retrieve(query, docs, k=3, dense=True):
         (int(i), round(float(lexical[i]), 3), round(float(semantic[i]), 3))
         for i in np.argsort(-fused, kind="stable")[:k] if fused[i] > 0
     ]
+
