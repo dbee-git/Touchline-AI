@@ -17,3 +17,7 @@ jobs:
       - run: python demo.py
       - run: python smoke.py
       - run: python test_intents.py
+      - run: python -m unittest test_retrieval
+      # Lexical-only here (no encoder download); hybrid comparison runs in
+      # the demo-release retrieval job. Fails on regression vs frozen rankers.
+      - run: python benchmark_compare.py --lexical-only >> "$GITHUB_STEP_SUMMARY"
