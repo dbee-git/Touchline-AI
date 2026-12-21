@@ -92,7 +92,23 @@ flowchart LR
 
 The local backend supports text PDFs. Use trusted reports. The model can select a source ID or abstain. The server supplies the text. Check the original context because even an exact excerpt may be irrelevant. Basic mode uses lexical retrieval.
 
-## Scouting report retrieval
+## Selected Python retriever
+
+The default Python search uses date constraints, missing-fact checks and event reranking. It considers up to 12 candidates for a top-three request. Queries without a recognised event use the date-aware ranker. Browser inference uses a separate implementation.
+
+[Matched benchmark](https://github.com/dbee-git/Touchline-AI/actions/runs/50859763588) with MiniLM on the same questions
+
+| Ranker | Development Hit@3 | Reserved Hit@1 | Reserved Hit@3 | Weekday Hit@3 (reserved) | Unsupported hits (both splits) |
+|---|---:|---:|---:|---:|---:|
+| Previous fusion | 73/90 | 24/60 | 33/60 | 7/20 | 6/10 |
+| Date-aware | 71/90 | 26/60 | 41/60 | 10/20 | 6/10 |
+| **Selected event reranker** | **81/90** | **28/60** | **43/60** | **12/20** | **2/10** |
+
+The selected ranker improved both splits and retained 6/6 answer mentions on the small match-report audit. Weekday top-one performance remains weak at 1/20 on reserved questions. Vocabulary was informed by development prompts, and reserved performance was used in selection. These are regression results. A fresh blind test is needed to estimate generalisation. The table measures raw retrieval before sentence checks or Qwen selection.
+
+Run `python validate_retrieval.py` after encoder setup. The comparison uses frozen previous fusion in `previous_fusion.py`, the date-aware reference in `trial.py` and the selected implementation in `retrieval.py`.
+
+## Earlier scouting report experiments
 
 A query about a keeper stopping a spot kick can now match a passage about a goalkeeper saving a penalty. The retriever adds shared football concepts to TF-IDF, boosts matches for names and weekdays, then combines the lexical and hybrid rankings with weighted reciprocal rank fusion (60% and 40%). The API returns the underlying similarities for inspection.
 

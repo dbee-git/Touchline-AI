@@ -1,4 +1,4 @@
-"""Context-aware football retrieval with optional MiniLM and FAISS."""
+"""Frozen date-aware reference from before the event reranker, for comparison only."""
 
 import re
 from sklearn.feature_extraction.text import ENGLISH_STOP_WORDS
@@ -123,7 +123,7 @@ def normalize_time(text):
                   DAY_ALIASES[m[0].lower()], text, flags=re.I)
 
 
-def initial_search(query, docs, k=3, dense=True, expand=True):
+def retrieve(query, docs, k=3, dense=True):
     """Return (passage index, lexical similarity, semantic similarity) tuples."""
     query = normalize_time(query)
     docs = [normalize_time(d) for d in docs]
@@ -150,7 +150,7 @@ def initial_search(query, docs, k=3, dense=True, expand=True):
 
     texts = [strip_context(t) for t in [query, *docs]]
     augmented = [
-        t + " " + " ".join(f"concept{i}" for i, p in enumerate(CONCEPTS + (EVENTS if expand else ())) if p.search(t))
+        t + " " + " ".join(f"concept{i}" for i, p in enumerate(CONCEPTS) if p.search(t))
         for t in texts
     ]
     try:
@@ -195,52 +195,3 @@ def initial_search(query, docs, k=3, dense=True, expand=True):
         for i in np.argsort(-fused, kind="stable")[:k] if fused[i] > 0
     ]
 
-# Expand event terms separately from the API's sentence-level evidence rules.
-EVENTS = tuple(re.compile(r"\b(?:" + p + r")\b", re.I) for p in (
-    r"shootout|penalt(?:y|ies)|spot[ -]kick|penalty mark",
-    r"line.breaking|vertical pass(?:es)?|break lines|central channel|through the middle",
-    r"possession|ball retention|recycl(?:e|ed|ing) play|slow the tempo|keep the ball",
-    r"overlap(?:ping)?|provide[ds]? width|stretch play|outside the winger",
-    r"turnovers?|counter[ -]?press|losing possession|loss of possession",
-    r"deep block|low block|drop(?:ped)? back|retreat(?:ed)?|protect [a-z ]{0,25}lead|defend [a-z ]{0,25}advantage|preserve [a-z ]{0,25}score",
-    r"sitters?|point blank|close range|few yards|clear chances?",
-    r"off the bench|change of personnel|substitutions?|substitutes?|add a forward",
-    r"offside|high line|step(?:ped)? up together",
-    r"switch(?:ed)? play|far flank|opposite wing|diagonal balls?|point of attack",
-    r"wide|flanks?|wings?|byline|width",
-    r"finish(?:ing|er)?|netted|goals?|scor(?:e|ed|ing)",
-    r"dismissal|sending off|red card|two cautions|second booking|dismissed",
-    r"saves?|saved|stopped|denied|prevented",
-))
-FACTS = tuple(re.compile(r"\b(?:" + p + r")\b", re.I) for p in (
-    r"attendance|spectators?|crowd size", r"referees?|officials?|officiated",
-    r"salar(?:y|ies)|wages?|paycheck", r"stadium|venue|ground",
-    r"percentage|percent|per cent|possession rate", r"xg|expected goals", r"transfer fee|transfer cost|fee",
-))
-
-
-def retrieve(query, docs, k=3, dense=True):
-    """Prefer event evidence after enforcing explicit time and fact constraints."""
-    if not docs or k < 1:
-        return []
-    query = normalize_time(query)
-    required = [p for p in FACTS if p.search(query)]
-    eligible = [i for i,d in enumerate(docs) if all(p.search(d) or ("percentage" in p.pattern and "%" in d) for p in required)]
-    if not eligible:
-        return []
-    events = [p for p in EVENTS if p.search(query)]
-    if not events:
-        return [(eligible[i], lex, sem) for i, lex, sem in initial_search(
-            query, [docs[i] for i in eligible], k, dense, expand=False)]
-    def expand(text):
-        return sum(bool(pattern.search(text)) for pattern in events)
-
-    shortlist = initial_search(query, [docs[i] for i in eligible], max(k, 12), dense)
-    scored = []
-    for rank, (idx, lex, sem) in enumerate(shortlist):
-        i = eligible[idx]
-        support = expand(docs[i]) / max(1, len(events))
-        score = 1/(rank+2) + .55*support + .25*sem
-        scored.append((score, (i, lex, sem)))
-    scored.sort(key=lambda item: -item[0])
-    return [hit for _, hit in scored[:k]]

@@ -63,3 +63,13 @@ class RetrievalTests(unittest.TestCase):
         self.assertEqual([i for i,*_ in r.retrieve("Sat goal", docs, dense=False)], [1])
         self.assertFalse(r.retrieve("Monday goal", docs, dense=False))
         self.assertFalse(r.retrieve("2024 goal", ["2023 goal"], dense=False))
+
+    def test_fact_guard_keeps_original_indices(self):
+        docs = ["Vale scored twice", "Attendance was 24000"]
+        self.assertEqual(r.retrieve("Vale salary", docs, dense=False), [])
+        self.assertEqual(r.retrieve("attendance", docs, dense=False)[0][0], 1)
+
+    def test_event_reranking_preserves_requested_day(self):
+        docs = ["Sunday keeper saved penalties", "Friday shootout"]
+        hits = r.retrieve("Friday spot kicks", docs, dense=False)
+        self.assertEqual([i for i, *_ in hits], [1])

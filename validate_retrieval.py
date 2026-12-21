@@ -52,7 +52,7 @@ def main():
 def compare():
     import trial, previous_fusion
     docs, cases = fixture()
-    for label, search in [("previous", previous_fusion.retrieve), ("deployed", retrieval.retrieve), ('challenger', trial.retrieve)]:
+    for label, search in [("previous", previous_fusion.retrieve), ("date-aware", trial.retrieve), ("selected", retrieval.retrieve)]:
         for split in ['dev','holdout']:
             for dense in ([False,True] if retrieval.enabled else [False]):
                 result = []
@@ -76,8 +76,3 @@ if __name__ == "__main__":
     compare()
     import full_reports
     full_reports.run()
-    import trial
-    print("Challenger report check")
-    full_reports.retrieval = trial
-    full_reports.run()
-
