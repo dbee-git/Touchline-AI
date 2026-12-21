@@ -1,0 +1,59 @@
+"""Run with python -m unittest test_retrieval, without model downloads."""
+import os
+import unittest
+from unittest.mock import patch
+import numpy as np
+import retrieval as r
+
+
+class RetrievalTests(unittest.TestCase):
+    def setUp(self):
+        r.clear_document_cache()
+        self.addCleanup(r.clear_document_cache)
+
+    def test_empty(self):
+        self.assertEqual(r.retrieve("goal", []), [])
+        self.assertEqual(r.retrieve("the", ["goal"]), [])
+        self.assertEqual(r.retrieve("goal", ["goal"], k=0), [])
+
+    def test_concepts_and_context(self):
+        docs = ["Sunday keeper saved a penalty", "Saturday keeper saved a penalty"]
+        hits = r.retrieve("Saturday spot kick", docs, dense=False)
+        self.assertEqual(hits[0][0], 1)
+        self.assertGreater(hits[0][1], 0)
+        self.assertEqual(hits[0][2], 0)
+
+    @patch.object(r, "enabled", False)
+    def test_fallback(self):
+        self.assertEqual(r.retrieve("salary", ["A forward scored twice"]), [])
+
+    @patch.object(r, "build_document_index")
+    @patch.dict(os.environ, {"TOUCHLINE_CACHE_DOCUMENTS": "0"})
+    def test_disabled(self, build):
+        for _ in range(2):
+            r.document_index(("private",))
+        self.assertEqual(build.call_count, 2)
+        self.assertEqual(r.document_cache_info().currsize, 0)
+
+    @patch.object(r, "build_document_index")
+    @patch.dict(os.environ, {"TOUCHLINE_CACHE_DOCUMENTS": "1"})
+    def test_reuse_order_and_bounds(self, build):
+        for docs in [("a", "b"), ("a", "b"), ("b", "a"), ("a", "c")]:
+            r.document_index(docs)
+        self.assertEqual(build.call_count, 3)
+        for i in range(10):
+            r.document_index((str(i),))
+        self.assertEqual(r.document_cache_info().currsize, 8)
+        r.clear_document_cache()
+        r.document_index(("x" * 200001,))
+        self.assertEqual(r.document_cache_info().currsize, 0)
+
+    @patch.object(r, "enabled", True)
+    @patch.object(r, "embed", return_value=np.ones((1, 2)))
+    @patch.object(r, "document_index")
+    def test_dense_score_alignment(self, index, embed):
+        index.return_value.search.return_value = (
+            np.array([[.91, .10]]), np.array([[1, 0]])
+        )
+        hits = r.retrieve("strike", ["keeper", "goal"])
+        self.assertEqual(hits, [(1, 0.0, .91)])
