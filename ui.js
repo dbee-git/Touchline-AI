@@ -1007,7 +1007,47 @@ async function runAsk() {
   $("run").disabled = false;
   $("run").textContent = checking ? "Verify →" : "Ask →";
 }
+// Scores each sentence separately so a name on another line cannot support a claim.
+function reportSearch(query, pages) {
+  const [bias, weights] = REPORT_MODEL;
+  const stop = new Set("a against an and are as at be by did do does for from had has have he how in is it many much of on or that the their they to was were what when where which who whose with".split(" "));
+  function features(text) {
+    const words = new Set(text.toLowerCase().normalize("NFD").replace(/\p{M}/gu,"").match(/[\p{L}\d]+/gu) || []);
+    const scores = bias.slice();
+    for (const word of words) {
+      if (stop.has(word)) words.delete(word);
+      const v = Object.hasOwn(weights,word) && weights[word];
+      if (v) v.forEach((x,i) => scores[i] += x);
+    }
+    return {words, topics:scores.map(x => x > 0.9)};
+  }
+  const q = features(query), hits = [];
+  if (!q.words.size) return [];
+  for (const [index,page] of pages.entries()) {
+    for (const text of page.split(/(?<=[.!?])\s+|[\r\n]+/)) {
+      if (!text.trim()) continue;
+      const d = features(text);
+      let exact = 0, missing = 0;
+      for (const word of q.words) {
+        if (d.words.has(word)) exact++;
+        else if (!Object.hasOwn(weights,word)) missing++;
+      }
+      if (/\bhow many\b/i.test(query) && !/\d|\b(one|two|three|four|five)\b/i.test(text)) continue;
+      const related = q.topics.filter((on,i) => on && d.topics[i]).length;
+      const near = (missing || (!exact && !related) ||
+          [...q.words].some(w => !d.words.has(w) && !related) ||
+          q.topics.some((on,i) => on && !d.topics[i]));
+      if (near && (exact < 3 || exact < q.words.size/2 ||
+          [...q.words].some(w => !d.words.has(w) && /^(?:[0-9]+|salary|wages?|stadium|attendance|xg|referee|fees?|assists?|assisted|injury|transfer)$/.test(w)))) continue;
+      hits.push({text,page:index+1,near,score:exact*2+related});
+    }
+  }
+  return hits.sort((a,b)=>Number(a.near)-Number(b.near)||b.score-a.score).slice(0,3)
+    .map((h,i)=>({...h,ref:"S"+(i+1)}));
+}
+
 function reports() {
+  let request = 0;
   el.innerHTML =
     '<div class="card"><span class="tag">01 / Add a report</span><p>Use a text file' +
     (local ? " or a text-based PDF" : "") +
@@ -1017,8 +1057,8 @@ function reports() {
   side.innerHTML =
     '<div class="card paper"><h2>Report evidence</h2><p>Passages come from your document. A source can be wrong.</p><small>' +
     (local
-      ? "Finds passages with matching words and phrases" + (model ? " and offers a draft summary" : "")
-      : "Searches matching words. Launch the local server to read PDFs.") +
+      ? "Finds passages with matching words and phrases" + (model ? " and selects a direct quotation" : "")
+      : "A small football topic classifier ranks sentences in your browser. Try “Who netted?” or search a name. PDF support requires the local server.") +
     '</small></div><div class="card"><h3>Check a number</h3><p>Copy a scoring claim into Verify to test it against ' +
     esc(edition) +
     '.</p><button id="jump" class="primary">Open Verify →</button></div>';
@@ -1057,7 +1097,7 @@ function reports() {
     ];
     reportName = "Example · " + edition;
     display();
-    $("rq").value = rows[A][0];
+    $("rq").value = local ? rows[A][0] : "Who netted?";
   };
   $("file").onchange = async (e) => {
     let file = e.target.files[0],
@@ -1081,7 +1121,9 @@ function reports() {
       if (ticket === generation) $("record").textContent = err.message;
     }
   };
+  $("rq").oninput = () => { request++; $("record").textContent = ""; };
   $("search").onclick = async () => {
+    const id = ++request;
     let query = $("rq").value.trim(),
       ticket = generation,
       ref = pages;
@@ -1094,21 +1136,8 @@ function reports() {
       let hits = [],
         answer = "";
       if (local) ({ hits, answer } = await post("research", { pages, query }));
-      else {
-        let terms = norm(query)
-          .split(" ")
-          .filter((w) => w.length > 1);
-        pages.forEach((p, k) => {
-          let words = p.split(/\s+/);
-          for (let i = 0; i < words.length; i += 90) {
-            let text = words.slice(i, i + 110).join(" "),
-              score = terms.filter((w) => norm(text).includes(w)).length;
-            if (score) hits.push({ text, page: k + 1, score });
-          }
-        });
-        hits = hits.sort((a, b) => b.score - a.score).slice(0, 3);
-      }
-      if (ticket !== generation || pages !== ref) return;
+      else hits = reportSearch(query, pages);
+      if (ticket !== generation || pages !== ref || id !== request) return;
       $("record").innerHTML =
         (answer ? '<div class="card">' + esc(answer) + "</div>" : "") +
         (hits.length
@@ -1116,7 +1145,7 @@ function reports() {
               .map(
                 (h) =>
                   '<div class="card"><span class="tag">Page ' +
-                  h.page + (h.ref?" · "+esc(h.ref):"") +
+                  h.page + (h.near ? " · Partial match only" : "") + (h.ref?" · "+esc(h.ref):"") +
                   "</span><p>" +
                   esc(h.text) +
                   "</p></div>",
@@ -1124,7 +1153,7 @@ function reports() {
               .join("")
           : "No matching evidence.");
     } catch (e) {
-      if (ticket === generation) $("record").textContent = e.message;
+      if (ticket === generation && pages === ref && id === request) $("record").textContent = e.message;
     }
   };
 }

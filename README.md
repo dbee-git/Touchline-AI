@@ -4,9 +4,29 @@
 
 Explore a fictional league of 16 players in your browser. Start with Leo Vale and choose **Compare attacking output**. MiniLM retrieval, PDF processing and Qwen generation require the local setup.
 
-**Who contributes more when two players get equal minutes?** Touchline lets you compare football statistics, challenge claims and search scouting reports. Each comparison shows the numbers behind it. The optional local language model can request a supporting statistic and draft an answer from retrieved passages.
+**Who contributes more when two players get equal minutes?** Touchline lets you compare football statistics, challenge claims and search scouting reports. Each comparison shows the numbers behind it. The optional local language model can request a supporting statistic and select a source sentence for review.
 
 ![Comparing two players with their underlying rates](ask.png)
+
+## Try report search
+
+Click **Try AI report search → Load example → Search**. “Who netted?” finds the sentence containing “scored”. Change the question to “What was the attendance?” to see an unsupported query. Pasted reports stay in the browser on GitHub Pages.
+
+The build trains logistic regression on 36 hand-written phrases across nine football topics. The browser combines the exported weights with word overlap. Partial matches are labelled and should be treated as leads. The local API uses its own retrieval pipeline and excludes partial matches from model selection.
+
+### Match report checks
+
+Run `python report_eval.py` after building the demo with Node 18+, httpx and the Python dependencies installed. The script exercises the bundled JavaScript and FastAPI separately. It also checks invalid source IDs and fabricated model text with a mock.
+
+| Check | Browser | Local lexical |
+|---|---:|---:|
+| Correct first page on authored questions | 5/6 | 5/6 |
+| Unsupported questions returning no results | 6/6 | 6/6 |
+| Published quiz questions retrieving the right page, including partial matches | 3/3 | 3/3 |
+
+These checks use short UEFA excerpts with added competition labels from [Madrid–Dortmund](https://www.uefa.com/uefachampionsleague/news/028e-1b07e18d875a-ba78e4b9d9fc-1000--highlights-report-madrid-win-champions-league/), [Spain–England](https://www.uefa.com/uefaeuro/history/news/028f-1b5e5c2b7b67-d5faab9be20b-1000--euro-2024-final-spain-2-1-england-late-oyarzabal-winner-earns-la-roja-reco/) and [City–Inter](https://www.uefa.com/uefachampionsleague/news/0282-1839b24603ef-36e94e63621d-1000--highlights-report-man-city-win-champions-league/). External questions come from [TriviaGong](https://triviagong.com/pdf/manchester-city-fc-trivia.pdf#page=3) and [Hajma](https://hajma.app/en/questions/euro).
+
+We adjusted the matching rules after seeing these examples. Initially the browser found 0/3 external pages and local search found 1/3. Both still miss “Who hit the winner for Spain?” Use these as regression checks only. A larger blind evaluation on full reports is still needed. These results measure passage retrieval, not answer accuracy.
 
 ## Run the demo
 
@@ -61,12 +81,12 @@ flowchart LR
   T --> H
   H --> R[Weighted rank fusion]
   T --> R
-  R --> G[Qwen 2.5 draft]
-  G --> C[Citation and number checks]
-  C --> U[Draft or passages only]
+  R --> G[Sentence evidence filter]
+  G --> C[Optional Qwen source selection]
+  C --> U[Original text with page references]
 ```
 
-The local backend supports text PDFs. Use trusted reports. The citation check can miss misattribution and incorrect reasoning. Review the source before using a generated claim. Basic mode uses lexical retrieval.
+The local backend supports text PDFs. Use trusted reports. The model can select a source ID or abstain. The server supplies the text. Check the original context because even an exact excerpt may be irrelevant. Basic mode uses lexical retrieval.
 
 ## Scouting report retrieval
 

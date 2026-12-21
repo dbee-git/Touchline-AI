@@ -20,6 +20,13 @@ with sync_playwright() as w:
     for i in (3,1,2,4,5,0):
         page.evaluate("i=>go(i)",i)
         assert not errors,errors
+        if i==5:
+            page.click("#sample")
+            page.click("#search")
+            assert "scored" in page.inner_text("#record")
+            page.fill("#rq", "What was the attendance?")
+            page.click("#search")
+            assert "No matching evidence" in page.inner_text("#record")
         if i==3:page.screenshot(path="league.png")
     page.fill("#query","Compare the attacking ratings of Leo Vale and Mika Reed")
     page.press("#query","Enter")
