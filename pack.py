@@ -42,7 +42,7 @@ html = (
     .replace(
         "__JS__",
         "const REPORT_MODEL="+report_model+";"+
-        "\n".join(Path(x + ".js").read_text() for x in ["engine","studio","analyst","ui"]),
+        "\n".join(Path(x + ".js").read_text() for x in ["engine","studio","analyst","ui","tour"]),
     )
 )
 if "Demo League 2025/26" in d:

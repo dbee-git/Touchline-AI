@@ -3,7 +3,7 @@ WORKDIR /app
 ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1
 COPY requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt
-COPY demo.py intelligence.py pack.py analytics.sql intents.json template.html engine.js studio.js analyst.js ui.js ./
+COPY demo.py intelligence.py pack.py analytics.sql intents.json template.html engine.js studio.js analyst.js ui.js tour.js ./
 RUN python demo.py
 COPY server.py assistant.py retrieval.py ./
 USER 10001:10001
